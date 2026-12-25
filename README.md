@@ -2,9 +2,9 @@
 
 A 3D street food and money game for phones and laptops. You run a puchka (pani puri, golgappa) cart in Kolkata through all 365 days of 2026. You start with ₹6,000, and with ₹1,00,000 by 31 December the empty shop behind you is yours.
 
-![Planning 1 January, and the evening rush](screenshot.jpg)
+![Planning 1 January, and the evening at the thela](screenshot.jpg)
 
-Each day you choose where to stand, how many puchkas go in a ₹20 plate, how many to fry and what to buy at the bazaar. Then you serve a 45-second evening rush and see the day's accounts. You can skip ahead to the next Sunday or big day.
+Each day you choose where to stand, how many puchkas go in a ₹20 plate, how many to fry and what to buy at the bazaar. Then you sit from 4:30 to 8:30 pm, which goes by in 45 seconds, and see the day's accounts. You can skip ahead to the next Sunday or big day.
 
 ## Run it
 
@@ -37,7 +37,7 @@ Robot players live whole years. The test fails if the money stops adding up, and
 
 ## What is real
 
-- **Weather:** Kolkata's rain and top temperature for each day up to 23 December. After that it is a guess.
+- **Weather:** Kolkata's rain and top temperature for each day up to 23 December. After that it is a guess. The sun sets when it does in Kolkata that month.
 - **Potatoes:** 86 dated prices from Posta Bazar since 30 January. The days between are filled in, and January before the 30th is a guess.
 - **Gas:** Kolkata's price for a 19 kg commercial cylinder, changed on the 1st of each month.
 - **Flour, palm oil, sugar and dal:** monthly averages for India, with the gaps filled in.

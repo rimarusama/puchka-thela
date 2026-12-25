@@ -34,13 +34,15 @@ const PLAYERS = {
   },
 };
 function year(style, slow, seed, watch) {
-  const S = newYear();
+  const S = newYear(); let played = 0, skipped = 0;
   while (!S.over) {
-    PLAYERS[style](S); const before = S.cash, G = robot(openShift(S, seed * 1000 + S.d), slow), L = closeDay(S, G);
+    PLAYERS[style](S); const T = structuredClone({ ...S, log: [] }); skipped += closeDay(T, usual(T)).plates; const before = S.cash, G = robot(openShift(S, seed * 1000 + S.d), slow), L = closeDay(S, G);
     assert(Math.abs(L.net - (L.cash + L.stock + L.repaid)) < 0.01, 'profit must equal the change in cash, stock and debt');
     assert(Math.abs(S.cash - before - L.cash - L.lent) < 0.01 && S.shells >= 0 && L.plates * L.n <= L.fried + 1800); assert(L.d || Math.abs(L.jan - L.cost) < 1, '1 January must cost what 1 January costs'); assert(Object.values(L).every(v => typeof v !== 'number' || Number.isFinite(v)));
-    if (watch && (S.d % watch === 0 || S.over)) console.log(CAL[L.d][1] + ' ' + MONTH[CAL[L.d][0]].slice(0, 3), WEEK[CAL[L.d][2]].slice(0, 3), wetOn(L.d) ? 'wet' : '   ', L.spot.padEnd(8), 'n', L.n, 'rate', L.going, 'came', L.came, 'sold', L.sold, 'plates', L.plates, 'of', L.crowd.toFixed(0), 'short', L.short, 'stale', L.stale, 'cost/pl', (L.cost / L.plates).toFixed(2), 'net', inr(L.net), 'cash', inr(S.cash), 'owe', S.owe, 'naam', L.now.toFixed(2), 'lag', S.lag.toFixed(2), Object.keys(S.up).filter(k => S.up[k]).join());
+    played += L.plates;
+    if (watch && (S.d % watch === 0 || S.over)) console.log(CAL[L.d][1] + ' ' + MONTH[CAL[L.d][0]].slice(0, 3), WEEK[CAL[L.d][2]].slice(0, 3), wetOn(L.d) ? 'wet' : '   ', L.spot.padEnd(8), 'n', L.n, 'rate', L.going, 'plates', L.plates, 'of', L.crowd.toFixed(0), 'short', L.short, 'stale', L.stale, 'cost/pl', (L.cost / L.plates).toFixed(2), 'net', inr(L.net), 'cash', inr(S.cash), 'owe', S.owe, 'naam', L.now.toFixed(2), 'lag', S.lag.toFixed(2), Object.keys(S.up).filter(k => S.up[k]).join());
   }
+  assert(Math.abs(skipped / played - 1) < 0.05, `skipping must sell what playing does: ${style} ${slow}, ${(skipped / played).toFixed(3)}`);
   return S;
 }
 { // what you add you can remove: it is paid for once, and no sugar is ordered or used while the pot is away

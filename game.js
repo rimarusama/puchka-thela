@@ -60,7 +60,7 @@ function heard() { // turn what happened in the rules into sights and sounds
   for (const e of G.ev.splice(0)) {
     const p = Scene.event(e); Snd.play(e.k, e); const at = p && Scene.headPx(p);
     if (LINES[e.k] && p && talk.length < 3 && (e.k !== 'sold' || e.c.joy > 0.9 && Math.random() < 0.4)) { const l = LINES[e.k][Math.floor(Math.random() * LINES[e.k].length)], t = el('talk', ''); t.textContent = typeof l === 'function' ? l(e) : l; talk.push({ p, for: 1.3, e: t }); }
-    if (e.k === 'sold') pop(at[0], at[1] - 40, '+₹' + PLATE); if (e.k === 'early' || e.k === 'wrong') { pop(at[0], at[1] + 6, e.k === 'early' ? 'too early' : 'wrong pot', 1); const b = bubs[e.i]; b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); }
+    if (e.k === 'sold') pop(at[0], at[1] - 40, `${FOLD} × ₹${PLATE}`); if (e.k === 'early' || e.k === 'wrong') { pop(at[0], at[1] + 6, e.k === 'early' ? 'too early' : 'wrong pot', 1); const b = bubs[e.i]; b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); }
     if (e.k === 'empty') { const [x, y] = Scene.bowlPx(); pop(x, y - 40, 'no aloo left', 1); } if (e.k === 'none') { const [x, y] = Scene.boxPx(); pop(x, y - 30, 'no shells left', 1); }
     if (e.k === 'over') finish();
   }
@@ -69,7 +69,10 @@ const here = c => { const p = c && Scene.crowd.get(c.id); return p?.here ? p : n
 const hand = i => { if (G && !G.over && here(G.front[i])) { give(G, i); heard(); } }, choose = i => { if (G && !G.over) { swap(G, i); heard(); } };
 
 function overlay(dt) {
-  if (!G || G.over) return;
+  if (!G) return; const m = Math.floor(clockOf(G) * 12) * 5; // in steps of five minutes
+  text($('galla').firstElementChild, inr(G.sold * FOLD * PLATE)); text($('galla').lastElementChild, plates(G.sold * FOLD));
+  text($('clock').firstElementChild, `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} pm`); $('clock').children[1].style.setProperty('--p', Math.min(1, G.t / SHIFT)); text($('clock').lastElementChild, short(G.d));
+  if (G.over) return;
   bubs.forEach((b, i) => {
     const c = G.front[i], p = here(c); if (b.hidden === !!p) b.hidden = !p; if (!p) return;
     const st = c.st === 'pay' ? 'paid' : c.st === 'fau' ? 'fau' : c.eat <= 0 && c.n ? 'ready' : 'chew', key = c.id + st + c.n; // rewrite the bubble only when something changed
@@ -77,15 +80,13 @@ function overlay(dt) {
     move(b, ...Scene.headPx(p)); b.style.setProperty('--p', clamp(c.p, 0, 1).toFixed(3)); b.classList.toggle('low', c.p < 0.35);
   });
   const low = G.bowl < 7 && !S.up.montu; bowlTag.classList.toggle('low', low); boxTag.classList.toggle('low', G.stock < 20);
-  put(boxTag, true, Scene.boxPx(), `${G.stock} shells`); put(bowlTag, true, Scene.bowlTagPx(), G.mash > 0 ? `Mashing ${Math.round(G.mash / 0.85 * 100)}%` : low ? 'Hold to mash' : `Aloo for ${G.bowl}`);
+  put(boxTag, true, Scene.boxPx(), `${num(G.stock * FOLD)} shells`); put(bowlTag, true, Scene.bowlTagPx(), G.mash > 0 ? `Mashing ${Math.round(G.mash / 0.85 * 100)}%` : low ? 'Hold to mash' : `Aloo for ${G.bowl * FOLD}`);
   potBtn.forEach((b, i) => { put(b, !!S.up.mishti, Scene.potTagPx(i)); b.setAttribute('aria-pressed', G.pot === i); });
   // one hint at a time, until the player has done each thing once
   const did = S.did, find = f => G.front.findIndex(c => c && here(c) && f(c)), open = find(c => c.eat <= 0 && c.n > 0), ask = find(c => c.st === 'fau'), sweet = find(c => c.sweet && c.eat <= 0 && c.n > 0), over1 = i => { const [x, y] = Scene.headPx(here(G.front[i])); return [x, y - 70]; };
   const [say, at] = !did.give && open >= 0 ? ['Mouth open? Tap!', over1(open)] : did.give && !did.mash && G.bowl < 9 ? ['Hold the bowl to mash', Scene.bowlPx().map((v, i) => i ? v - 44 : Math.max(98, v))] : !did.fau && ask >= 0 ? ['A free one builds your name', over1(ask)] : S.up.mishti && !did.pot && sweet >= 0 && !G.pot ? ['This one wants mishti', Scene.potPx(1).map((v, i) => i ? v - 40 : Math.min(stage.clientWidth - 100, v))] : [];
   hint.hidden = !say; if (say) { text(hint.firstChild, say); hint.style.left = clamp(at[0], 110, stage.clientWidth - 110) + 'px'; hint.style.top = at[1] + 'px'; }
   talk = talk.filter(q => { q.for -= dt; const gone = q.for <= 0 || ![...Scene.crowd.values()].includes(q.p); if (gone) q.e.remove(); else { const [x, y, ok] = Scene.headPx(q.p); q.e.hidden = !ok; move(q.e, clamp(x - q.e.offsetWidth / 2, 6, stage.clientWidth - q.e.offsetWidth - 6), y - 96); } return !gone; });
-  text($('galla').firstElementChild, inr(G.cash)); text($('galla').lastElementChild, plates(G.sold));
-  const m = Math.floor(G.t / 70 * 60); text($('clock').firstElementChild, `7:${String(m).padStart(2, '0')} pm`); $('clock').children[1].style.setProperty('--p', G.t / SHIFT); text($('clock').lastElementChild, short(G.d));
   $('run').style.opacity = G.chain > 4 ? 1 : 0; if (G.chain > 4 && $('run').n !== G.chain) { $('run').n = G.chain; $('run').innerHTML = `×${G.chain}<small>in a row</small>`; }
 }
 
@@ -117,7 +118,7 @@ document.querySelectorAll('.real').forEach(d => d.insertAdjacentHTML('beforeend'
 <li><b>Potatoes:</b> what Posta Bazar charged for Jyoti, from 86 daily reports since 30 January (<a href="https://croprates.net/district/west-bengal/kolkata/potato/">CropRates</a>, <a href="https://agriplus.in/price/potato/west-bengal/kolkata/bara-bazar-posta-bazar-apmc">Agriplus</a>, <a href="https://www.commodityonline.com/mandiprices/potato/west-bengal/bara-bazar-posta-bazar">CommodityOnline</a>, <a href="https://commodityfact.org/mandi-prices/aalu/west-bengal/kolkata">CommodityFact</a>, <a href="https://www.napanta.com/market-price/west-bengal/kolkata/bara-bazar-posta-bazar">NaPanta</a> and <a href="https://www.kisandeals.com/mandiprices/POTATO/WEST-BENGAL/BARA-BAZAR-(POSTA-BAZAR)">KisanDeals</a>). The days between are filled in, and January before the 30th is a guess.</li>
 <li><b>Flour, sugar, dal and palm oil:</b> India's average retail prices from the Department of Consumer Affairs, as <a href="https://data.indiadispatch.com/economy/essential-commodity-prices">reported</a> <a href="https://agriinsite.com/edible-oil-prices-may-stay-firm-until-november-adding-to-inflation-risks/">here</a> and <a href="https://kabo.co.in/blogs/news/how-much-oil-per-person-per-month-india">here</a>. They are monthly, so a dot marks the middle of a published month and the days between are filled in.</li>
 <li><b>Going rate:</b> <a href="https://bangla.aajtak.in/lifestyle/photo/in-this-country-phuchka-aka-golgappa-price-high-know-this-here-phuchka-lovers-to-know-sum-1332676-2026-01-17">4 for ₹10 in Kolkata</a>, January 2026.</li>
-<li><b>Rain and heat:</b> each day's total for Kolkata in 2026, from <a href="https://open-meteo.com/en/docs/historical-weather-api">Open-Meteo</a>'s weather record. A day counts as wet from 10 mm. From 24 December on it is a guess.</li>
+<li><b>Rain and heat:</b> each day's total for Kolkata in 2026, from <a href="https://open-meteo.com/en/docs/historical-weather-api">Open-Meteo</a>'s weather record. A day counts as wet from 10 mm. From 24 December on it is a guess. The sun sets when it does in Kolkata that month.</li>
 <li><b>Holidays:</b> <a href="https://wbxpress.com/holiday-list-west-bengal-government-employees-2026/">West Bengal's official list</a> for 2026.</li>
 <li><b>Wages:</b> Bishu's ₹406 a day is <a href="https://www.sgcms.com/regulatory-updates/minimum-rate-of-wages-west-bengal-july-2026/">West Bengal's minimum for unskilled shop work</a> since July. The self-employed men's ₹17,914 a month is from the government's PLFS survey for 2025.</li>
 <li><b>Bank loan:</b> <a href="https://www.mohua.gov.in/static/uploads/2026/01/a3a17370145e0870a79df74bfbab766f.pdf">PM SVANidhi's first loan</a>, at <a href="https://www.indianbank.in/departments/ind-pmsvanidhi">one bank's 10.5%</a> with 7% paid back. The <a href="https://www.millenniumpost.in/bengal/kmc-likely-to-issue-digi-certs-to-hawkers-in-aug-620187">₹800 certificate fee</a> and the <a href="https://www.etvbharat.com/en/state/kmc-to-conduct-fresh-hawkers-survey-across-city-panel-to-demarcate-hawking-zones-enn26062803980">hawker survey</a> were reported by the press.</li>
@@ -223,7 +224,7 @@ function results(Ls) { // one evening, or the days you skipped
     const many = Ls.length > 1, L = { ...Ls.at(-1), goods: {} }; for (const k of ['plates', 'crowd', 'can', 'short', 'stale', 'fried', 'sales', 'cost', 'fee', 'help', 'qr', 'two', 'interest', 'earned', 'net', 'extra', 'jan', 'stock', 'repaid', 'lent']) L[k] = sum(Ls.map(l => l[k])); for (const l of Ls) for (const k in l.goods) L.goods[k] = (L.goods[k] || 0) + l.goods[k];
     Scene.set({ ...street(L.d), spot: L.spot }); $('resH').textContent = many ? `${Ls.length} days’ hisaab` : `${WEEK[CAL[L.d][2]]}’s hisaab`;
     $('net').innerHTML = `${inr(L.net)} <small>${L.net < 0 ? 'short after feeding the house' : 'left after feeding the house'}</small>`; $('net').className = L.net < 0 ? 'net bad' : 'net';
-    $('hour').textContent = (many ? `At your usual pace, these days sold ${plates(L.plates)}.` : `${G ? `You served ${L.sold} of ${L.came} people in the rush${L.best > 9 ? `, with ${L.best} puchkas in a row on time` : ''}. At that pace` : 'At your usual pace'} the evening sold ${plates(L.plates)}.`) + ` Your name is ${L.now.toFixed(1)} out of 5.`;
+    $('hour').textContent = (many ? `At your usual pace, these days sold ${plates(L.plates)}.` : G ? `You served ${num(L.plates)} of ${num(L.crowd)} people${L.best > 9 ? `, with ${L.best} puchkas in a row on time` : ''}.` : `At your usual pace the evening sold ${plates(L.plates)}.`) + ` Your name is ${L.now.toFixed(1)} out of 5.`;
     const goods = Object.entries(L.goods).filter(([, v]) => v > 1).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${SAY[k]} ${inr(v)}`).join(', ');
     $('rows').innerHTML = [...many ? Ls.map(l => [`${short(l.d)}<small>${[plates(l.plates), wetOn(l.d) && 'rain', ...bills(l.d).map(b => b[0].toLowerCase())].filter(Boolean).join(', ')}</small>`, l.net]) : [[`${plates(L.plates)} at ₹20`, L.sales], [`Ingredients<small>${goods}</small>`, -L.cost], ['The footpath', -L.fee], L.help && ['Montu', -L.help], L.qr && ['QR soundbox', -L.qr], L.two && ["Bishu's thela", L.two], L.interest >= 1 && ['Interest', -L.interest], ['You earned', L.earned, 1], ['Food at home', -L.food], ...bills(L.d).map(([a, n]) => [a, -n])],
       ['Left over', L.net, 1], Math.abs(L.stock) > 1 && [L.stock > 0 ? 'Put into sacks for later' : 'Sacks used from the store', -L.stock], L.repaid > 1 && ['Bank loan paid back', -L.repaid], L.lent && ['Borrowed from the mahajan', L.lent], ['Cash in the galla', S.cash, 1]].filter(Boolean).map(([a, n, big]) => `<li${big ? ' class="sum"' : ''}><span>${a}</span><b>${inr(n)}</b></li>`).join('');

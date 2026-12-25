@@ -27,7 +27,9 @@ for (const [k, b] of Object.entries(BAZAAR)) { // a price for every day, and the
   b.day = k === 'aloo' ? line([[0, 12], ...POSTA]) : k === 'gas' ? Array.from({ length: DAYS }, (_, d) => b.v[CAL[d][0]]) : mid(b.v);
   b.dots = k === 'aloo' ? POSTA.map(p => p[0]) : [...b.pub].flatMap((p, m) => p === '1' ? at(m, k === 'gas' ? 1 : 15) : []);
 }
-const SHIFT = 45, PER = 70 / SHIFT, FRONT = 4, BACK = 4, BOWL = 24, EARLY = 0.3, QUICK = 1; // 45 seconds of play is about 40 minutes of the evening, so PER shifts make an hour
+// You sit from 4:30 to 8:30 pm. Those four hours go by in 45 seconds, so each person you see stands for FOLD people.
+const OPEN = 4.5, HOURS = 4, SHIFT = 45, FOLD = 10, PER = FOLD / HOURS, FRONT = 4, BACK = 4, BOWL = 24, EARLY = 0.3, QUICK = 1;
+const clockOf = G => OPEN + HOURS * Math.min(1, G.t / SHIFT), SUNSET = mid([5.2, 5.55, 5.75, 5.95, 6.15, 6.35, 6.4, 6.15, 5.65, 5.2, 4.9, 4.9]); // hours after noon. The sunsets are Kolkata's, in the middle of each month
 const PLATE = 20, LEAF = 0.55, WAGE = 406, GOAL = 100000, CASH0 = 6000, cpi = d => 1 + 0.0445 * d / 365;
 
 // Home. Food goes every day, rent on the 1st and the rest on the 10th. The big ones are made up, like the family.
@@ -37,10 +39,10 @@ const homeOf = d => food(d) + bills(d).reduce((a, b) => a + b[1], 0);
 
 // hr: people an hour on a plain day. dow: Sunday to Saturday. m: the month. going: puchkas the stall next door gives for ₹20. fee: what the footpath costs a day.
 const SPOTS = {
-  para: { name: 'Your para', from: 0, hr: 13, going: 8, fee: 20, hours: 6, chew: 1.4, wet: 0.55, dow: [1.25, 1, 1, 1, 1, 1, 1.1], m: [1, 1, 1, 0.95, 0.9, 0.95, 0.95, 0.95, 1, 1.1, 1.05, 1.05] },
-  college: { name: 'College Street', from: at(0, 12), hr: 19, going: 8, fee: 90, hours: 6, chew: 1.2, wet: 0.6, dow: [0.3, 1.05, 1.05, 1.05, 1.05, 1, 0.65], m: [1.1, 0.9, 1.15, 1, 0.45, 0.55, 1.05, 1.1, 1.15, 0.6, 1, 1] },
-  victoria: { name: 'Victoria', from: at(0, 18), hr: 17, going: 5, fee: 250, hours: 6, chew: 1.6, wet: 0.85, dow: [1.6, 0.45, 0.45, 0.45, 0.45, 0.6, 1.25], m: [1.4, 1.2, 1, 0.75, 0.6, 0.6, 0.65, 0.75, 0.85, 1, 1.2, 1.5] },
-  puja: { name: 'Pandal gate', from: at(9, 15), to: at(9, 21), hr: 50, going: 5, fee: 1000, hours: 9, chew: 1.3, wet: 0.6, dow: [1, 1, 1, 1, 1, 1, 1], m: Array(12).fill(1) },
+  para: { name: 'Your para', from: 0, hr: 20, going: 8, fee: 20, chew: 1.4, wet: 0.55, dow: [1.25, 1, 1, 1, 1, 1, 1.1], m: [1, 1, 1, 0.95, 0.9, 0.95, 0.95, 0.95, 1, 1.1, 1.05, 1.05] },
+  college: { name: 'College Street', from: at(0, 12), hr: 28, going: 8, fee: 90, chew: 1.2, wet: 0.6, dow: [0.3, 1.05, 1.05, 1.05, 1.05, 1, 0.65], m: [1.1, 0.9, 1.15, 1, 0.45, 0.55, 1.05, 1.1, 1.15, 0.6, 1, 1] },
+  victoria: { name: 'Victoria', from: at(0, 18), hr: 26, going: 5, fee: 250, chew: 1.6, wet: 0.85, dow: [1.6, 0.45, 0.45, 0.45, 0.45, 0.6, 1.25], m: [1.4, 1.2, 1, 0.75, 0.6, 0.6, 0.65, 0.75, 0.85, 1, 1.2, 1.5] },
+  puja: { name: 'Pandal gate', from: at(9, 15), to: at(9, 21), hr: 80, going: 5, fee: 400, chew: 1.3, wet: 0.6, dow: [1, 1, 1, 1, 1, 1, 1], m: Array(12).fill(1) },
 };
 const openOn = (s, d) => d >= SPOTS[s].from && d <= (SPOTS[s].to ?? DAYS);
 // from: the day it appears. cost: once. each: every day.
@@ -140,8 +142,9 @@ const keeps = d => wetOn(d) ? 0.35 : d > at(5, 10) && d < at(9, 10) ? 0.6 : 0.85
 // How many an hour you can serve, going by how fast your hands have been lately.
 const payTime = S => S.up.montu ? 0.25 : S.up.qr ? 0.5 : 1.3, FREE = d => d > 6 ? 0.45 : 0; // after the first week, people ask for a free one
 const canServe = (S, n = S.n) => S.knack * PER * FRONT * (SHIFT + 2) / ((n + FREE(S.d)) * (SPOTS[S.spot].chew + S.lag) + 2 + payTime(S) + (S.up.montu ? 0 : 0.85 * n / BOWL * 3));
-const wantedOf = S => Math.min(perHour(S), canServe(S) * 1.1) * SPOTS[S.spot].hours * (S.n + FREE(S.d)); // shells that would sell tonight
-const selling = S => Math.min(perHour(S) * SPOTS[S.spot].hours, canServe(S) * SPOTS[S.spot].hours, (S.fry + S.shells) / (S.n + FREE(S.d))); // plates tonight, if you keep up
+const served = S => Math.min(canServe(S), perHour(S) * Math.min(1, S.knack)); // people an hour, going by your last evenings: a few walk off even when you are quick
+const wantedOf = S => Math.min(perHour(S), canServe(S) * 1.1) * HOURS * (S.n + FREE(S.d)); // shells that would sell tonight
+const selling = S => Math.min(served(S) * HOURS, (S.fry + S.shells) / (S.n + FREE(S.d))); // plates tonight, if you keep up
 const mine = S => PLATE - (S.n + FREE(S.d)) * sum(parts(S).map(p => p[1])) - LEAF; // what a plate leaves you
 const helpers = S => sum(Object.keys(UPS).filter(k => S.up[k] && UPS[k].each).map(k => UPS[k].each));
 const fixed = S => feeOf(S) + helpers(S) + (S.bank ? LOAN.emi / 30 : 0) + S.owe * MAHAJAN.rate + food(S.d) + 312 * cpi(S.d); // a day's share of everything, rent too
@@ -150,17 +153,17 @@ const goTo = (S, s) => { S.spot = s; S.n = S.rival[s]; }; // a new place starts 
 const flip = (S, k) => { if (!(k in S.up)) S.cash -= UPS[k].cost; S.up[k] = S.up[k] ? 0 : 1; if (!uses(S, 'sugar')) delete S.buy.sugar; }; // adds a thing or puts it away. A 0 in S.up is already paid for, so it comes back free
 
 // What the second thela brings in today: a para lane, a plain name, the going plate, at shop prices. No work, no wage.
-function bishu(S) { const T = { ...S, n: S.rival.para, spot: 'para', store: {}, buy: {} }; return Math.max(0, Math.round(SPOTS.para.hr * mood(S, 'para') * SPOTS.para.hours * 0.74 * mine(T) - WAGE - SPOTS.para.fee)); }
+function bishu(S) { const T = { ...S, n: S.rival.para, spot: 'para', store: {}, buy: {} }; return Math.max(0, Math.round(SPOTS.para.hr * mood(S, 'para') * HOURS * 0.74 * mine(T) - WAGE - SPOTS.para.fee)); }
 
 // ---- the evening you play
 function openShift(S, seed) {
-  const sp = SPOTS[S.spot], r = rng(seed), due = [], A = perHour(S) / PER, n = Math.floor(A) + (r() < A % 1 ? 1 : 0), last = SHIFT - 9, had = Math.round((S.fry + S.shells) / sp.hours / PER);
+  const sp = SPOTS[S.spot], r = rng(seed), due = [], A = perHour(S) / PER, n = Math.floor(A) + (r() < A % 1 ? 1 : 0), last = SHIFT - 9, had = Math.floor((S.fry + S.shells) / FOLD);
   for (let i = 0; i < n; i++) { // a steady trickle that bunches into waves
     const even = (i + r()) / n, wave = Math.round(even * 3) / 3;
     due.push({ t: i < 2 ? 0.6 + i * 1.4 : 1 + (even * 0.6 + wave * 0.4) * last, n: S.n, chew: sp.chew * (0.82 + r() * 0.36), sweet: !!S.up.mishti && r() < 0.36, fau: r() < FREE(S.d) });
   }
   due.sort((a, b) => a.t - b.t);
-  return { S, d: S.d, r, due, t: 0, id: 0, stock: had, had, bowl: BOWL, mash: 0, pot: 0, front: Array(FRONT).fill(null), back: [], ev: [], chain: 0, best: 0, hand: 0, gave: 0, idle: 0, cash: 0, sold: 0, left: 0, long: 0, out: 0, fau: 0, waste: 0, joy: 0, came: n };
+  return { S, d: S.d, r, due, t: 0, id: 0, stock: had, had, bowl: BOWL, mash: 0, pot: 0, front: Array(FRONT).fill(null), back: [], ev: [], chain: 0, best: 0, hand: 0, gave: 0, idle: 0, sold: 0, left: 0, long: 0, out: 0, joy: 0, came: n };
 }
 const say = (G, k, o) => G.ev.push({ k, ...o });
 
@@ -172,11 +175,11 @@ function give(G, i) {
   if (!G.bowl) { say(G, 'empty'); return false; }
   const early = c.eat > EARLY, wrong = !early && c.st !== 'fau' && c.sweet !== !!G.pot;
   G.hand = 0.15; G.stock--; G.bowl--; G.S.did.give = 1;
-  if (early || wrong) { G.waste++; G.chain = 0; c.joy -= early ? 0.12 : 0.2; c.p -= 0.12; say(G, early ? 'early' : 'wrong', { c, i }); return true; }
+  if (early || wrong) { G.chain = 0; c.joy -= early ? 0.12 : 0.2; c.p -= 0.12; say(G, early ? 'early' : 'wrong', { c, i }); return true; }
   const quick = c.idle < QUICK; G.chain = quick ? G.chain + 1 : 0; G.best = Math.max(G.best, G.chain);
   G.gave++; G.idle += c.idle;
   c.joy = clamp(c.joy + (quick ? 0.05 : -0.03), 0, 1); c.p = Math.min(1, c.p + 0.3); c.eat = Math.max(0, c.eat) + c.chew; c.idle = 0;
-  if (c.st === 'fau') { G.fau++; c.joy = Math.min(1, c.joy + 0.2); c.late = 1; G.S.did.fau = 1; } else c.n--;
+  if (c.st === 'fau') { c.joy = Math.min(1, c.joy + 0.2); c.late = 1; G.S.did.fau = 1; } else c.n--;
   say(G, 'give', { c, i, quick, fau: c.st === 'fau' });
   return true;
 }
@@ -197,34 +200,36 @@ function step(G, dt) {
   }
   for (const i of [1, 2, 0, 3]) if (!G.front[i] && G.back.length) { const c = G.front[i] = G.back.shift(); c.eat = Math.max(0.8, 2 - G.t + c.born); } // time to walk up
   const pay = payTime(S);
-  G.back.forEach(c => { c.p -= dt / 22; });
+  G.back.forEach(c => { c.p -= dt / 24; });
   G.front.forEach((c, i) => {
     if (!c) return;
     if (c.eat > 0) { c.eat -= dt; if (c.eat > 0) return; }
-    if (c.st === 'pay') { G.front[i] = null; G.sold++; G.cash += PLATE; G.joy += c.joy; S.did.sold = 1; say(G, 'sold', { c, i }); return; }
+    if (c.st === 'pay') { G.front[i] = null; G.sold++; G.joy += c.joy; S.did.sold = 1; say(G, 'sold', { c, i }); return; }
     c.idle += dt;
     if (c.late || !c.n && !c.fau || c.st === 'fau' && c.idle > 1.6) { c.st = 'pay'; c.eat = pay; say(G, 'pay', { c, i }); return; }
     if (!c.n) { if (c.st !== 'fau') { c.st = 'fau'; c.idle = 0; say(G, 'ask', { c, i }); } return; }
-    if ((c.p -= dt / 8) <= 0) { G.front[i] = null; G.left++; G.chain = 0; say(G, 'left', { c, i }); }
+    if ((c.p -= dt / 9) <= 0) { G.front[i] = null; G.left++; G.chain = 0; say(G, 'left', { c, i }); }
   });
   if (!G.stock && !G.front.some(c => c && c.eat > 0) || G.t >= SHIFT) { // sold out, or closing time
-    for (const c of G.front) if (c) { if (c.n <= S.n / 2) { G.sold++; G.cash += PLATE; G.joy += c.joy; } else if (!G.stock) G.out++; }
+    for (const c of G.front) if (c) { const more = Math.min(c.n, G.stock); if (c.n <= S.n / 2 || c.n < S.n && more === c.n) { G.sold++; G.joy += c.joy; G.stock -= more; } else if (!G.stock) G.out++; } // he finishes the plates he has begun
     if (!G.stock) G.out += G.back.length + G.due.length;
     G.over = 1; say(G, 'over');
   }
 }
 
 // A day you skip: the day's crowd, met with your usual hands. No dice.
-function usual(S) { const came = perHour(S) / PER, sold = Math.min(came, canServe(S) / PER); return { sold, came, left: came - sold, long: 0, best: 0, gave: 0, idle: 0, fau: sold * FREE(S.d), waste: 0, joy: sold * S.joy }; }
+function usual(S) {
+  const each = S.n + FREE(S.d), had = (S.fry + S.shells) / FOLD, came = perHour(S) / PER, able = served(S) / PER, sold = Math.min(able, had / each);
+  return { sold, came, out: able - sold, left: came - able, long: 0, best: 0, gave: 0, had, stock: had - sold * each, joy: sold * S.joy };
+}
 
 // ---- the day's accounts
 // Closes one day and moves S on to the next. Returns the ledger, which test.js checks against the change in cash.
 function closeDay(S, G) {
-  const d = S.d, sp = SPOTS[S.spot], going = S.rival[S.spot], cash0 = S.cash, stock0 = sum(Object.values(S.store).map(s => s.v)), crowd = perHour(S) * sp.hours;
-  const met = G.sold + G.left + G.long, share = met ? G.sold / met : 1, each = S.n + (G.sold ? (G.fau + G.waste) / G.sold : 0);
-  const want = Math.min(crowd * (1 - (1 - share) * 0.7), G.sold * PER * 1.2 * sp.hours), had = S.fry + S.shells; // the hours you don't see go a little better than the one you play, but your hands are no faster
-  const L = { d, spot: S.spot, n: S.n, going, naam: naamAt(S), share, came: G.came, sold: G.sold, best: G.best, plates: Math.round(Math.min(want, had / each)), crowd, can: canServe(S) * sp.hours };
-  L.short = Math.max(0, Math.round(want - had / each)); const eaten = L.plates * each, left = Math.max(0, had - eaten); S.shells = Math.floor(left * keeps(d)); L.kept = S.shells; L.stale = Math.round(left - S.shells); L.fried = S.fry;
+  const d = S.d, going = S.rival[S.spot], cash0 = S.cash, stock0 = sum(Object.values(S.store).map(s => s.v));
+  const met = G.sold + G.left + G.long, share = met ? G.sold / met : 1;
+  const L = { d, spot: S.spot, n: S.n, going, naam: naamAt(S), share, best: G.best, plates: Math.round(G.sold * FOLD), short: Math.round(G.out * share * FOLD), crowd: G.came * FOLD, can: canServe(S) * HOURS };
+  const eaten = (G.had - G.stock) * FOLD, left = S.fry + S.shells - eaten; S.shells = Math.floor(left * keeps(d)); L.kept = S.shells; L.stale = Math.round(left - S.shells); L.fried = S.fry;
   // sacks bought today go into the store first, at the price paid for them
   L.sacks = 0; // L.extra is what the para shop took over Posta, and L.jan is the same goods at 1 January's prices
   for (const k in S.buy) if (S.buy[k] && uses(S, k)) { const p = packPrice(k, d) * S.buy[k], s = S.store[k] ??= { q: 0, v: 0 }; s.q += S.buy[k] * BAZAAR[k].kg; s.v += p; L.sacks += p; }
@@ -244,7 +249,7 @@ function closeDay(S, G) {
   // your name, and what the stall next door does about you every Sunday night
   const joy = G.sold ? G.joy / G.sold : 0.5; const up = clamp((joy - 0.62) * 1.2 - (1 - share) * 0.4, -0.5, 0.45); S.naam[S.spot] = clamp(L.naam + up * (up > 0 ? 0.05 * (5.4 - L.naam) : 0.12), 1, 5); L.now = S.naam[S.spot]; // the last stars come slowly
   if (CAL[d][2] === 0) for (const s of ['para', 'college', 'victoria']) { const usual = s === 'victoria' ? 5 : d < at(4, 1) ? 8 : 7, aim = s === S.spot && S.n > usual ? S.n : usual; S.rival[s] += clamp(aim - S.rival[s], -1, 1); } // he matches you if you give more
-  if (G.gave) { const can = canServe(S) / S.knack / PER; S.knack = clamp(S.knack + 0.4 * Math.min(1, G.came / can) * (G.sold / Math.min(G.came, can) - S.knack), 0.4, 1.1); S.lag = clamp(S.lag * 0.6 + G.idle / G.gave * 0.4, 0.1, 2.5); S.joy = S.joy * 0.6 + joy * 0.4; } // your hands, for the planning page and the days you skip
+  if (G.gave) { const can = canServe(S) / S.knack / PER; if (!G.out) S.knack = clamp(S.knack + 0.4 * Math.min(1, G.came / can) * (G.sold / Math.min(G.came, can) - S.knack), 0.4, 1.1); S.lag = clamp(S.lag * 0.6 + G.idle / G.gave * 0.4, 0.1, 2.5); S.joy = S.joy * 0.6 + joy * 0.4; } // your hands, for the planning page and the days you skip
   S.log.push({ d, spot: S.spot, plates: L.plates, earned: Math.round(L.earned), net: Math.round(L.net), cost: Math.round(L.cost), jan: Math.round(L.jan) }); S.d++; S.m = CAL[Math.min(S.d, DAYS - 1)][0]; S.own = 0;
   if (S.cash < 0) S.over = 'bust'; else if (S.d === DAYS) S.over = S.cash - S.owe - S.bank >= GOAL ? 'shop' : 'short'; else if (!openOn(S.spot, S.d)) goTo(S, 'para');
   return L;

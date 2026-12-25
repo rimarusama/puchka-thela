@@ -478,7 +478,7 @@ const Scene = (() => {
     view = calm ? want : clamp(view + Math.sign(want - view) * dt / 1.5, Math.min(view, want), Math.max(view, want)); shake = Math.max(0, shake - dt * 0.05); aim();
 
     // the evening, the season and the festival
-    T01 = playing ? clamp(G.t / SHIFT, 0, 1) : lerp(T01, T1, Math.min(1, dt * 2)); const wet = sky.wet, cold = month > 9 || month < 2, K = SKY[wet ? 'rain' : cold ? 'winter' : month > 7 ? 'autumn' : 'summer'], night = clamp((T01 - 0.3) / 0.5, 0, 1);
+    T01 = playing ? clamp(0.5 + (clockOf(G) - SUNSET[G.d]) / 2.6, 0, 1) : lerp(T01, T1, Math.min(1, dt * 2)); const wet = sky.wet, cold = month > 9 || month < 2, K = SKY[wet ? 'rain' : cold ? 'winter' : month > 7 ? 'autumn' : 'summer'], night = clamp((T01 - 0.3) / 0.5, 0, 1);
     const cut = playing && sky.hot && G.t > 24 && G.t < 35; power = lerp(power, cut ? 0 : 1, Math.min(1, dt * 14)); // load-shedding on the hottest evenings
     skyU.t.value = time; mixCol(skyU.top.value, K[0], T01); mixCol(skyU.mid.value, K[1], T01); mixCol(skyU.low.value, K[2], T01); skyU.cloud.value = wet ? 1 : cold ? 0.22 : month > 7 ? 0.6 : 0.38; skyU.night.value = night;
     scene.fog.color.copy(skyU.low.value).lerp(skyU.mid.value, 0.4); scene.fog.near = wet ? 9 : cold ? 12 : 22; scene.fog.far = wet ? 110 : cold ? 150 : 210; mixCol(sun.color, SUN, T01); mixCol(hemi.color, HEMI, T01); hemi.groundColor.set('#7a5a48').multiplyScalar(1 - night * 0.55);
