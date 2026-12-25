@@ -120,7 +120,7 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), sum = a => a.reduce((x, 
 const rng = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
 // d: today. m: its month. shells: what is still crisp from last night. lag, joy and knack: how slow, how well and how smoothly you have been serving.
-const newYear = () => ({ v: 2, d: 0, m: 0, cash: CASH0, spot: 'para', n: 8, fry: 0, shells: 0, lag: 0.6, joy: 0.8, knack: 1, own: 0, took: 0, naam: { para: 2.5 }, rival: { para: 8, college: 8, victoria: 5, puja: 5 }, up: {}, store: {}, buy: {}, owe: 0, bank: 0, log: [], did: {} });
+const newYear = () => ({ v: 2, d: 0, m: 0, cash: CASH0, spot: 'para', n: 8, fry: 0, shells: 0, lag: 0.6, knack: 1, own: 0, took: 0, naam: { para: 2.5 }, rival: { para: 8, college: 8, victoria: 5, puja: 5 }, up: {}, store: {}, buy: {}, owe: 0, bank: 0, log: [], did: {} });
 const naamAt = (S, s = S.spot) => S.naam[s] ?? 2 + 0.45 * (Math.max(...Object.values(S.naam)) - 2.5);
 const kgPrice = (k, d, how) => { const b = BAZAAR[k]; return b.day[d] / (b.per || 1) * b[how] + b.add * (how === 'sack'); };
 const packPrice = (k, d) => kgPrice(k, d, 'sack') * BAZAAR[k].kg;
@@ -217,12 +217,6 @@ function step(G, dt) {
   }
 }
 
-// A day you skip: the day's crowd, met with your usual hands. No dice.
-function usual(S) {
-  const each = S.n + FREE(S.d), had = (S.fry + S.shells) / FOLD, came = perHour(S) / PER, able = served(S) / PER, sold = Math.min(able, had / each);
-  return { sold, came, out: able - sold, left: came - able, long: 0, best: 0, gave: 0, had, stock: had - sold * each, joy: sold * S.joy };
-}
-
 // ---- the day's accounts
 // Closes one day and moves S on to the next. Returns the ledger, which test.js checks against the change in cash.
 function closeDay(S, G) {
@@ -249,9 +243,9 @@ function closeDay(S, G) {
   // your name, and what the stall next door does about you every Sunday night
   const joy = G.sold ? G.joy / G.sold : 0.5; const up = clamp((joy - 0.62) * 1.2 - (1 - share) * 0.4, -0.5, 0.45); S.naam[S.spot] = clamp(L.naam + up * (up > 0 ? 0.05 * (5.4 - L.naam) : 0.12), 1, 5); L.now = S.naam[S.spot]; // the last stars come slowly
   if (CAL[d][2] === 0) for (const s of ['para', 'college', 'victoria']) { const usual = s === 'victoria' ? 5 : d < at(4, 1) ? 8 : 7, aim = s === S.spot && S.n > usual ? S.n : usual; S.rival[s] += clamp(aim - S.rival[s], -1, 1); } // he matches you if you give more
-  if (G.gave) { const can = canServe(S) / S.knack / PER; if (!G.out) S.knack = clamp(S.knack + 0.4 * Math.min(1, G.came / can) * (G.sold / Math.min(G.came, can) - S.knack), 0.4, 1.1); S.lag = clamp(S.lag * 0.6 + G.idle / G.gave * 0.4, 0.1, 2.5); S.joy = S.joy * 0.6 + joy * 0.4; } // your hands, for the planning page and the days you skip
+  if (G.gave) { const can = canServe(S) / S.knack / PER; if (!G.out) S.knack = clamp(S.knack + 0.4 * Math.min(1, G.came / can) * (G.sold / Math.min(G.came, can) - S.knack), 0.4, 1.1); S.lag = clamp(S.lag * 0.6 + G.idle / G.gave * 0.4, 0.1, 2.5); } // your hands, for the planning page
   S.log.push({ d, spot: S.spot, plates: L.plates, earned: Math.round(L.earned), net: Math.round(L.net), cost: Math.round(L.cost), jan: Math.round(L.jan) }); S.d++; S.m = CAL[Math.min(S.d, DAYS - 1)][0]; S.own = 0;
   if (S.cash < 0) S.over = 'bust'; else if (S.d === DAYS) S.over = S.cash - S.owe - S.bank >= GOAL ? 'shop' : 'short'; else if (!openOn(S.spot, S.d)) goTo(S, 'para');
   return L;
 }
-const nextStop = d => { do d++; while (d < DAYS && CAL[d][2] && !BOOK[d]); return Math.min(d, DAYS); }; // where a skip ends: the next Sunday or a day that stands out
+

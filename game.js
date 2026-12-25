@@ -171,7 +171,6 @@ function plan(fresh) {
   $('loans').innerHTML = `<li><div><b>The mahajan</b><p>${S.owe ? `You owe ${inr(S.owe)}. ` : ''}5% interest a month, taken every night.</p></div><div><button class="small" data-loan="1"${S.owe >= MAHAJAN.max ? ' disabled' : ''}>Borrow ₹5,000</button><button class="small" data-loan="-1"${S.owe && spare() >= MAHAJAN.step ? '' : ' disabled'}>Pay back</button></div></li>` + (d < UPS.paper.from ? '' : `<li><div><b>Bank loan, PM SVANidhi</b><p>${S.bank ? `${inr(S.bank)} left. ${inr(LOAN.emi)} goes on the 5th.` : S.took ? 'Paid off.' : S.up.paper ? '₹15,000 at 10.5% a year, and 7% comes back. ₹1,322 on the 5th of each month.' : 'Needs the KMC certificate.'}</p></div><div>${S.took ? S.bank ? `<button class="small" data-loan="close"${spare() >= S.bank ? '' : ' disabled'}>Pay it off</button>` : '' : `<button class="small" data-loan="bank"${S.up.paper ? '' : ' disabled'}>Take it</button>`}</div></li>`);
   const worth = S.cash - S.owe - S.bank; $('goal').textContent = `${inr(worth)} of ${inr(GOAL)} for the shop`; $('goal').style.setProperty('--p', clamp(worth / GOAL * 100, 0, 100) + '%');
   let due = d + 1; while (due < DAYS && !bills(due).length) due++; $('due').textContent = due < DAYS ? `Next bill: ${bills(due).map(([a, n]) => `${a}, ${inr(n)}`).join(' and ')}, on ${short(due)}.` : 'No more bills this year.';
-  $('skip').hidden = !S.did.sold; $('skip').textContent = nextStop(d) < DAYS ? `Skip to ${short(nextStop(d))}` : 'Skip to the end';
   Scene.set({ ...street(d), spot: S.spot, up: S.up, n: S.n, rival: going });
   if (fresh) {
     G = null; save(); Scene.set({ view: 0, T: 0.35, G: null, won: false }); Scene.idle(); pickTab('plate');
@@ -195,15 +194,12 @@ $('open').onclick = () => {
   save(); Snd.start(); G = openShift(S, Math.random() * 1e9 | 0); talk.forEach(q => q.e.remove()); talk = []; bubs.forEach(b => { b.key = ''; });
   Scene.set({ G, view: 1, up: S.up }); show(''); $('hud').hidden = false;
 };
-$('skip').onclick = () => { // these days run at your usual pace, and stop early if the galla runs dry
-  Snd.start(); const to = nextStop(S.d), Ls = []; do { if (Ls.length) S.fry = autoFry(); Ls.push(closeDay(S, usual(S))); } while (S.d < to && !S.over && !Ls.at(-1).lent); save(); results(Ls);
-};
 
 function finish() { // the evening is over
   holding = 0; banner(G.stock ? 'Closing time' : 'Sold out!'); for (const e of [...bubs, ...potBtn, boxTag, bowlTag, hint]) e.hidden = true; $('run').style.opacity = 0; talk.forEach(q => q.e.remove()); talk = [];
-  const L = closeDay(S, G); save(); setTimeout(() => { $('hud').hidden = true; Scene.set({ view: 0, T: 1 }); results([L]); }, Scene.calm ? 900 : 1600);
+  const L = closeDay(S, G); save(); setTimeout(() => { $('hud').hidden = true; Scene.set({ view: 0, T: 1 }); results(L); }, Scene.calm ? 900 : 1600);
 }
-function didaSays(L, days) { // she always picks the costliest mistake
+function didaSays(L) { // she always picks the costliest mistake
   const each = Math.max(1, (L.sales - L.cost) / Math.max(1, L.plates)), walked = Math.max(0, L.crowd - L.plates - L.short), unit = L.cost / Math.max(1, L.plates * L.n), dear = L.n < L.going ? Math.min(L.crowd * pull(L.going, L.going, L.naam) / pull(L.going, L.n, L.naam), L.can * L.n / L.going) * (PLATE - L.going * unit) - L.plates * each : 0, // what the going plate would have made instead
     limp = L.stale * (L.goods.atta + L.goods.oil + L.goods.gas) / Math.max(1, L.fried);
   const say = [
@@ -214,21 +210,20 @@ function didaSays(L, days) { // she always picks the costliest mistake
     [dear, `They give ${L.going} and you gave ${L.n}. People can count.`],
     [L.d > 30 ? L.cost - L.jan : 0, `The same ingredients cost ${inr(L.cost - L.jan)} less on 1 January. ${L.n > 6 ? 'Everyone else will cut the plate too, you will see.' : 'Your smaller plate is hiding it.'}`],
   ].sort((a, b) => b[0] - a[0])[0];
-  return L.lent ? `The galla was empty, so I had to send you to the mahajan for ${inr(L.lent)}. He never forgets.` : say[0] > 70 * days ? say[1] : L.earned > 1500 * days ? 'Your grandfather never had a night like this one.' : 'Clean work. Now do it again.';
+  return L.lent ? `The galla was empty, so I had to send you to the mahajan for ${inr(L.lent)}. He never forgets.` : say[0] > 70 ? say[1] : L.earned > 1500 ? 'Your grandfather never had a night like this one.' : 'Clean work. Now do it again.';
 }
-function results(Ls) { // one evening, or the days you skipped
+function results(L) { // the evening's hisaab, or the whole year's once it is over
   const end = S.over, worth = S.cash - S.owe - S.bank;
   $('resP').hidden = $('year').hidden = $('end').hidden = !end; $('hour').hidden = $('rows').hidden = !!end;
   if (end) { Scene.set({ ...street(S.d - 1), spot: 'para' }); $('resH').textContent = { shop: 'The shop is yours', short: 'Not this year', bust: 'The thela is sold' }[end]; yearEnd(worth); } // the year ends in front of the shop
   else {
-    const many = Ls.length > 1, L = { ...Ls.at(-1), goods: {} }; for (const k of ['plates', 'crowd', 'can', 'short', 'stale', 'fried', 'sales', 'cost', 'fee', 'help', 'qr', 'two', 'interest', 'earned', 'net', 'extra', 'jan', 'stock', 'repaid', 'lent']) L[k] = sum(Ls.map(l => l[k])); for (const l of Ls) for (const k in l.goods) L.goods[k] = (L.goods[k] || 0) + l.goods[k];
-    Scene.set({ ...street(L.d), spot: L.spot }); $('resH').textContent = many ? `${Ls.length} days’ hisaab` : `${WEEK[CAL[L.d][2]]}’s hisaab`;
+    Scene.set({ ...street(L.d), spot: L.spot }); $('resH').textContent = `${WEEK[CAL[L.d][2]]}’s hisaab`;
     $('net').innerHTML = `${inr(L.net)} <small>${L.net < 0 ? 'short after feeding the house' : 'left after feeding the house'}</small>`; $('net').className = L.net < 0 ? 'net bad' : 'net';
-    $('hour').textContent = (many ? `At your usual pace, these days sold ${plates(L.plates)}.` : G ? `You served ${num(L.plates)} of ${num(L.crowd)} people${L.best > 9 ? `, with ${L.best} puchkas in a row on time` : ''}.` : `At your usual pace the evening sold ${plates(L.plates)}.`) + ` Your name is ${L.now.toFixed(1)} out of 5.`;
+    $('hour').textContent = `You served ${num(L.plates)} of ${num(L.crowd)} people${L.best > 9 ? `, with ${L.best} puchkas in a row on time` : ''}. Your name is ${L.now.toFixed(1)} out of 5.`;
     const goods = Object.entries(L.goods).filter(([, v]) => v > 1).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${SAY[k]} ${inr(v)}`).join(', ');
-    $('rows').innerHTML = [...many ? Ls.map(l => [`${short(l.d)}<small>${[plates(l.plates), wetOn(l.d) && 'rain', ...bills(l.d).map(b => b[0].toLowerCase())].filter(Boolean).join(', ')}</small>`, l.net]) : [[`${plates(L.plates)} at ₹20`, L.sales], [`Ingredients<small>${goods}</small>`, -L.cost], ['The footpath', -L.fee], L.help && ['Montu', -L.help], L.qr && ['QR soundbox', -L.qr], L.two && ["Bishu's thela", L.two], L.interest >= 1 && ['Interest', -L.interest], ['You earned', L.earned, 1], ['Food at home', -L.food], ...bills(L.d).map(([a, n]) => [a, -n])],
+    $('rows').innerHTML = [[`${plates(L.plates)} at ₹20`, L.sales], [`Ingredients<small>${goods}</small>`, -L.cost], ['The footpath', -L.fee], L.help && ['Montu', -L.help], L.qr && ['QR soundbox', -L.qr], L.two && ["Bishu's thela", L.two], L.interest >= 1 && ['Interest', -L.interest], ['You earned', L.earned, 1], ['Food at home', -L.food], ...bills(L.d).map(([a, n]) => [a, -n]),
       ['Left over', L.net, 1], Math.abs(L.stock) > 1 && [L.stock > 0 ? 'Put into sacks for later' : 'Sacks used from the store', -L.stock], L.repaid > 1 && ['Bank loan paid back', -L.repaid], L.lent && ['Borrowed from the mahajan', L.lent], ['Cash in the galla', S.cash, 1]].filter(Boolean).map(([a, n, big]) => `<li${big ? ' class="sum"' : ''}><span>${a}</span><b>${inr(n)}</b></li>`).join('');
-    $('dida').textContent = 'Dida: ' + didaSays(L, Ls.length);
+    $('dida').textContent = 'Dida: ' + didaSays(L);
   }
   Scene.idle(); $('next').textContent = end ? 'Live the year again' : `Plan ${short(S.d)}`; show('res'); $('resH').focus({ preventScroll: true }); if (end) lines();
 }

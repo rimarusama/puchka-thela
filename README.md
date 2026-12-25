@@ -4,7 +4,7 @@ A 3D street food and money game for phones and laptops. You run a puchka (pani p
 
 ![Planning 1 January, and the evening at the thela](screenshot.jpg)
 
-Each day you choose where to stand, how many puchkas go in a ₹20 plate, how many to fry and what to buy at the bazaar. Then you sit from 4:30 to 8:30 pm, which goes by in 45 seconds, and see the day's accounts. You can skip ahead to the next Sunday or big day.
+Each day you choose where to stand, how many puchkas go in a ₹20 plate, how many to fry and what to buy at the bazaar. Then you sit from 4:30 to 8:30 pm, which goes by in 45 seconds, and see the day's accounts.
 
 ## Run it
 
