@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Puchka Thela</title>
+<meta name="claude:search" content="A 3D street food and money game about running a puchka (pani puri, golgappa) cart in Kolkata through all 365 days of 2026. Each day you set how many puchkas go in a ₹20 plate, buy sacks at that day's prices, pick a spot and play the evening rush in that day's real weather, handing each customer the next puchka when their mouth is empty. A time-management cooking game joined to a small business simulator, set at dusk with trams, yellow taxis and Durga Puja lights.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atma:wght@700&family=Galada&family=Hind+Siliguri:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light;--red:#b3122d;--yellow:#ffc629;--blue:#14418b;--green:#1a7440;--ink:#1f1b2e;--page:#fbf8ee;--rule:#b7c9e2}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#3a2b52;color:var(--ink);font:400 16px/1.4 "Hind Siliguri",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+h1,h2,h3,p,ul,ol,blockquote{margin:0;padding:0}
+ul,ol{list-style:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+a{color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:fixed;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:linear-gradient(#4a3f86,#c9587a 42%,#ff9a55 60%,#6b4a45 61%)}
+#cv{width:100%;height:100%;display:block;touch-action:none}
+#hud{position:absolute;inset:8px 10px auto;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+#hud>*{border-radius:10px;min-height:48px}
+#galla{background:var(--yellow);color:var(--blue);padding:4px 12px 3px;min-width:104px;border-bottom:5px solid var(--blue)}
+#galla b{display:block;font-size:23px;line-height:1.15}
+#galla span{display:block;font-size:14px;line-height:1.2;font-weight:600}
+#clock{background:#fff;padding:5px 14px 4px;text-align:center;min-width:112px;font-weight:700;font-size:19px;line-height:1.2}
+#clock span{display:block;font-size:14px;font-weight:600}
+#clock i{display:block;height:5px;border-radius:3px;margin:2px 0 1px;background:linear-gradient(var(--red) 0 0) 0/calc(var(--p,0)*100%) 100% no-repeat,#dcdde2}
+#snd{pointer-events:auto;width:48px;border:0;background:#fff;display:grid;place-items:center}
+#snd svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#snd[aria-pressed=true] .x,#snd[aria-pressed=false] .w{display:none}
+.bub,.tag,.talk,.pop,.hint,.pot{position:absolute;left:0;top:0;white-space:nowrap}
+.bub{z-index:1;width:68px;height:52px;margin:-62px 0 0 -34px;border:0;border-radius:15px;background:#fff;padding:2px 0 8px;display:grid;grid-template-columns:auto auto;align-content:center;justify-content:center;align-items:center;gap:0 5px;font-size:25px;font-weight:700;line-height:1;will-change:transform;opacity:.86}
+.bub::before{content:"";position:absolute;inset:-6px -7px -112px}
+.bub::after{content:"";position:absolute;top:100%;left:50%;margin-left:-8px;border:8px solid transparent;border-top-color:var(--b,#fff);border-bottom:0}
+.bub svg{width:28px;height:20px}
+.bub small{grid-column:1/-1;text-align:center;font-size:13px;font-weight:600;line-height:1}
+.bub i{position:absolute;left:9px;right:9px;bottom:4px;height:5px;border-radius:3px;background:linear-gradient(var(--c,var(--green)) 0 0) 0/calc(var(--p)*100%) 100% no-repeat,#d9dade}
+.bub.low{--c:#d3222a}
+.bub.ready{--b:var(--yellow);background:var(--yellow);opacity:1;animation:open .34s ease-out}
+.bub.fau{--b:var(--red);background:var(--red);color:#fff;font-size:17px}
+.bub.paid{--b:var(--green);background:var(--green);color:#fff;opacity:1}
+.bub.fau svg,.bub.paid svg,.bub.fau i,.bub.paid i{display:none}
+.bub.no{animation:no .3s}
+.tag{background:rgba(24,18,28,.84);color:#fff;border-radius:9px;padding:2px 10px 1px;font-size:15px;font-weight:600;transform:translate(-50%,-50%);pointer-events:none}
+.tag.low{background:var(--red)}
+.pot{min-height:44px;padding:0 13px;border:2px solid #fff;border-radius:12px;background:rgba(24,18,28,.78);color:#fff;font-weight:700;font-size:16px;transform:translate(-50%,-50%)}
+.pot[aria-pressed=true]{background:var(--p);border-color:var(--q);color:var(--q)}
+.talk{background:#fff;border-radius:11px;padding:3px 11px 2px;font-weight:600;font-size:15px;pointer-events:none}
+.pop{font-weight:700;font-size:25px;color:#fff;-webkit-text-stroke:5px #1d6b3a;paint-order:stroke fill;pointer-events:none;animation:pop 1s ease-out forwards}
+.pop.bad{-webkit-text-stroke-color:#9a141c;font-size:19px}
+.hint{z-index:2;background:var(--ink);color:#fff;border-radius:12px;padding:8px 14px 7px;font-weight:600;font-size:16px;pointer-events:none;translate:-50% -100%}
+.hint::after{content:"";position:absolute;top:100%;left:50%;margin-left:-9px;border:9px solid transparent;border-top-color:var(--ink);border-bottom:0}
+.hint span{display:block;animation:nudge 1s ease-in-out infinite alternate}
+#run{position:absolute;right:12px;top:68px;text-align:right;font:700 40px/1 Atma,"Hind Siliguri",sans-serif;color:var(--yellow);-webkit-text-stroke:7px var(--red);paint-order:stroke fill;pointer-events:none;transition:opacity .25s}
+#run small{display:block;font-size:17px;-webkit-text-stroke-width:5px}
+#say{position:absolute;left:0;right:0;top:29%;text-align:center;font:700 clamp(38px,11vw,66px)/1 Atma,"Hind Siliguri",sans-serif;color:var(--yellow);-webkit-text-stroke:10px var(--red);paint-order:stroke fill;pointer-events:none;padding:0 12px}
+#say.on{animation:say 1.7s ease-out forwards}
+@keyframes open{0%{scale:.86}55%{scale:1.12}}
+@keyframes no{25%{margin-left:-42px}75%{margin-left:-26px}}
+@keyframes pop{from{opacity:1;translate:-50% 0}60%{opacity:1}to{opacity:0;translate:-50% -64px}}
+@keyframes nudge{to{transform:translateY(-3px)}}
+@keyframes say{0%{opacity:0;scale:.6}12%{opacity:1;scale:1.06}20%{scale:1}78%{opacity:1}100%{opacity:0}}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="leaf" viewBox="0 0 32 22"><path d="M1 6q15-7 30 0-2 13-15 15Q3 19 1 6z" fill="#6c8733"/><path d="M1 6q15 7 30 0-15-7-30 0z" fill="#b3c266"/><path d="M16 10v10M9 9q1 6 5 10M23 9q-1 6-5 10" stroke="#516c28" stroke-width="1.300" fill="none"/></symbol><symbol id="mouth" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#c98f62"/><path d="M3 15a18 18 0 0 1 34 0q-17-8-34 0z" fill="#1c1312"/><circle cx="13" cy="18" r="2.400" fill="#1c1312"/><circle cx="27" cy="18" r="2.400" fill="#1c1312"/><ellipse cx="20" cy="28" rx="6" ry="6.500" fill="#5a1418"/><ellipse cx="20" cy="31" rx="4" ry="2.600" fill="#e0707a"/></symbol><symbol id="mash" viewBox="0 0 40 40"><path d="M3 18h34q-2 17-17 17T3 18z" fill="#aeb6bd"/><path d="M5 18q15-13 30 0z" fill="#dba744"/><circle cx="14" cy="14.500" r="1.600" fill="#7d4f22"/><circle cx="24" cy="13.500" r="1.600" fill="#3f8f2e"/><path d="M20 15 32 2" stroke="#7a4a26" stroke-width="3.500" stroke-linecap="round"/></symbol></svg>
+
+<main id="stage">
+  <canvas id="cv" role="img" aria-label="Your thela and the people in front of it. Keys 1 to 4 serve a customer, hold M to mash more aloo, and T changes the pot."></canvas>
+  <div id="over"></div>
+  <header id="hud" hidden>
+    <div id="galla"><b></b><span></span></div>
+    <div id="clock"><b></b><i></i><span></span></div>
+    <button id="snd" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/><path class="x" d="m17 9.500 5 5m0-5-5 5"/></svg></button>
+  </header>
+  <p id="run" aria-hidden="true"></p>
+  <p id="say" aria-live="polite"></p>
+</main>
+
+<style>
+#sheet{position:fixed;left:0;right:0;bottom:0;display:flex;flex-direction:column;max-height:max(68%,min(84%,600px));overflow:hidden;border-radius:14px 14px 0 0;/* without the rounding, Chrome stops drawing the 3D scene behind a sheet that scrolls */background:var(--page);transition:transform .5s cubic-bezier(.2,.8,.2,1),visibility .5s}
+#sheet::before{content:"";flex:none;height:14px;background:repeating-linear-gradient(90deg,#fff3c4 0 9px,transparent 9px 17px) 0 6px/100% 2px no-repeat,var(--red)}
+#sheet.away{transform:translateY(105%);visibility:hidden}
+#pages{overflow:auto;padding:12px 16px 0;scrollbar-width:thin;scrollbar-color:#b9ae8c transparent}
+#pages>*{max-width:520px;margin-inline:auto}
+h1{font:700 clamp(42px,12.5vw,58px)/.95 Atma,"Hind Siliguri",sans-serif;color:var(--red);margin-bottom:6px}
+h2{font:700 32px/1.05 Atma,"Hind Siliguri",sans-serif;color:var(--red)}
+h2:focus-visible,h1:focus-visible{outline:0}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.head b{font-size:19px;white-space:nowrap}
+#how{display:grid;gap:9px;margin:12px 0 4px}
+#how li{display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:center;line-height:1.3}
+#how svg{width:36px;height:36px}
+.keys{display:none;font-size:14px;margin-top:8px}
+#week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:7px 0 0}
+#week li{min-height:62px;border-radius:8px;padding:3px 0 2px;text-align:center;font-size:13px;line-height:1.15;background:#ece6d6;overflow:hidden}
+#week b{display:block;font-size:17px;line-height:1.1}
+#week small{display:block;font-size:12.5px;font-weight:600;white-space:nowrap}
+#week .done{background:none;box-shadow:inset 0 0 0 1px var(--rule)}
+#week .now{background:var(--yellow)}
+#week .bad{color:var(--red)}
+#week .good{color:var(--green)}
+#week .rain{color:var(--blue)}
+#news{margin:7px 0 10px;padding:7px 12px 6px;background:#ece6d6;border-left:4px double var(--ink);line-height:1.32}
+#news b{display:block;font-size:17px}
+#news .bill{display:block;color:var(--red);font-weight:700}
+[role=tablist]{display:flex;gap:5px;border-bottom:3px solid var(--blue)}
+[role=tab]{flex:1;min-height:44px;border:0;border-radius:10px 10px 0 0;background:#dfe6f1;font-weight:700;padding:3px 6px 0}
+[role=tab][aria-selected=true]{background:var(--blue);color:#fff}
+[role=tab][data-new]::after{content:"new";margin-left:6px;padding:1px 6px 0;border-radius:7px;background:var(--red);color:#fff;font-size:13px}
+[role=tabpanel]{padding-top:12px}
+.spots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.spots:has(:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
+.spots button{min-height:62px;border:2px solid var(--blue);border-radius:12px;background:#fff;padding:5px 7px 3px;font-size:14px;line-height:1.2;text-align:left}
+.spots b{display:block;font-size:16px;line-height:1.1}
+.spots [aria-pressed=true]{background:var(--yellow)}
+.spots :disabled{border-color:#c3c6cf;background:none;color:#666472;cursor:default}
+.row{display:grid;grid-template-columns:46px 1fr 46px;gap:0 12px;align-items:center;margin-top:12px}
+.row>div{grid-column:1/-1;display:flex;align-items:baseline;gap:9px}
+.row label{font-weight:700;font-size:18px}
+.row output{font-weight:700;font-size:25px;line-height:1.1;color:var(--red)}
+.row em{margin-left:auto;font-style:normal;text-align:right;line-height:1.2;font-size:15px}
+.step{height:44px;min-width:44px;border:2px solid var(--ink);border-radius:12px;background:none;font-size:25px;font-weight:600;line-height:1;padding:0}
+.step:active{background:var(--ink);color:#fff}
+.step:disabled{opacity:.3;cursor:default}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:46px;margin:0;background:none;cursor:pointer;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:linear-gradient(var(--red) 0 0) 0/var(--p,50%) 100% no-repeat,#cfccc0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-9px;border-radius:50%;background:var(--yellow);border:3px solid var(--ink)}
+input[type=range]::-moz-range-track{height:12px;border-radius:6px;background:#cfccc0}
+input[type=range]::-moz-range-progress{height:12px;border-radius:6px;background:var(--red)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--yellow);border:3px solid var(--ink)}
+.bars{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 10px;align-items:center;font-size:15px;line-height:1.25}
+.bars i{display:block;height:20px;border-radius:0 5px 5px 0;background:var(--k,var(--blue));width:calc((100% - 84px)*var(--w));min-width:3px}
+.bars span{display:flex;align-items:center;gap:8px}
+.bars span i{flex:none}
+.bars b{white-space:nowrap}
+.tip{font-size:15px;line-height:1.3;margin-top:6px}
+.tip.warn{color:var(--red);font-weight:600}
+#split{display:flex;height:30px;border-radius:8px;overflow:hidden;color:#fff;font-weight:700;font-size:15px;line-height:32px;margin-top:12px}
+#split i{flex:var(--n) 0 0;font-style:normal;text-align:center;white-space:nowrap;overflow:hidden}
+#costs{font-size:14px;line-height:1.45;margin-top:4px}
+#costs i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+#costs span{white-space:nowrap;margin-right:8px}
+#stock li{display:grid;grid-template-columns:minmax(0,1fr) 70px 130px;gap:2px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
+#stock h4{margin:0;font-size:17px;line-height:1.2}
+#stock p{font-size:14px;line-height:1.25}
+#stock .up{color:var(--red);font-weight:700}
+#stock .down{color:var(--green);font-weight:700}
+#stock svg{width:70px;height:28px;display:block;overflow:visible}
+#stock div:nth-child(2){font-size:14px;line-height:1.3;text-align:center}
+#stock div:last-child{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;font-weight:700;font-size:19px}
+.fine{font-size:14px;line-height:1.35;margin-top:9px}
+#ups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#ups button{min-height:92px;text-align:left;border:2px solid var(--blue);border-radius:12px;background:#fff;padding:7px 10px 6px;font-size:14px;line-height:1.25;display:flex;flex-direction:column}
+#ups b{font-size:17px;line-height:1.15}
+#ups em{font-style:normal;font-weight:700;margin-top:auto;padding-top:3px;color:var(--red)}
+#ups [aria-pressed=true]{background:var(--blue);color:#fff}
+#ups [aria-pressed=true] em{color:var(--yellow)}
+#ups :disabled:not([aria-pressed=true]){border-color:#c3c6cf;background:none;color:#666472;cursor:default}
+#ups :disabled:not([aria-pressed=true]) em{color:inherit}
+#loans{margin-top:12px;border-top:1px solid var(--rule)}
+#loans li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--rule);line-height:1.3}
+#loans p{font-size:14px}
+#loans div:last-child{display:flex;gap:6px;flex:none}
+.small{min-height:44px;border:2px solid var(--ink);border-radius:12px;background:none;font-weight:700;padding:2px 13px 0}
+.small:disabled{opacity:.35;cursor:default}
+#goal{height:26px;border-radius:7px;background:linear-gradient(var(--yellow) 0 0) 0/var(--p) 100% no-repeat,#dfe6f1;font-weight:700;font-size:15px;line-height:28px;padding:0 10px;margin-top:12px;white-space:nowrap}
+.foot{position:sticky;bottom:0;display:flex;gap:8px;padding:12px 0 calc(14px + env(safe-area-inset-bottom,0px));margin-top:4px;background:linear-gradient(transparent,var(--page) 14px)}
+.go{flex:2;min-height:58px;border:0;border-radius:14px;background:var(--yellow);box-shadow:inset 0 -5px 0 var(--blue);color:var(--blue);font:700 25px/1.05 Atma,"Hind Siliguri",sans-serif;padding:3px 12px 7px}
+.go:active{filter:brightness(.9)}
+.go.alt{flex:1;background:#fff;box-shadow:inset 0 0 0 2px var(--blue);font:700 16px/1.15 "Hind Siliguri",sans-serif;padding:3px 8px}
+.net{font-size:46px;font-weight:700;line-height:1.1;color:var(--green)}
+.net.bad{color:var(--red)}
+.net small{display:block;line-height:1.3;font-size:17px;font-weight:600;color:var(--ink)}
+#hour{line-height:1.35;margin-top:4px}
+#rows{margin:8px 0 10px;background:linear-gradient(90deg,transparent calc(100% - 104px),#e39aa6 0 calc(100% - 103px),transparent 0)}
+#rows li{display:flex;justify-content:space-between;gap:12px;padding:4px 0 3px;border-bottom:1px solid var(--rule);line-height:1.35}
+#rows span{flex:1}
+#rows b{flex:0 0 92px;text-align:right;white-space:nowrap}
+#rows .sum{font-weight:700;border-bottom:2px solid var(--ink)}
+#rows small{display:block;font-size:14px}
+blockquote{font-weight:600;line-height:1.33;padding:9px 14px 8px;background:#fff;border:2px solid var(--rule);border-radius:14px}
+#year{display:flex;gap:4px;height:116px;margin:14px 0 10px}
+#year div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:13px;line-height:1.25;font-weight:600}
+#year i{border-radius:4px 4px 0 0;background:var(--green);min-height:3px;height:var(--h)}
+#year .bad i{background:var(--red)}
+h3{font-size:18px;line-height:1.25;margin:16px 0 7px}
+#lines{width:100%;height:190px;display:block;overflow:visible}
+#lines text{font:600 14px "Hind Siliguri",sans-serif}
+details{margin-top:12px;border-top:1px solid var(--rule)}
+summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+summary::before{content:"+";width:22px;font-size:22px;line-height:1;color:var(--red)}
+[open]>summary::before{content:"−"}
+details ul{display:grid;gap:7px;font-size:15px;line-height:1.38;padding-bottom:12px}
+@media (hover:hover){.keys{display:block}}
+@media (max-width:359px){#stock li{grid-template-columns:minmax(0,1fr) 130px}#stock div:nth-child(2){display:none}}
+@media (min-width:760px){
+  #hud{justify-content:flex-start}
+  #snd{margin-left:auto}
+  #sheet{left:auto;right:24px;top:50%;bottom:auto;width:440px;max-height:calc(100% - 32px);border-radius:14px;transform:translateY(-50%)}
+  #pages{padding:14px 24px 0}
+  #sheet.away{transform:translate(115%,-50%)}
+}
+</style>
+
+<section id="sheet" aria-label="Your khata"><div id="pages">
+  <div id="intro">
+    <h1>Puchka Thela</h1>
+    <p>Kolkata, 1 January 2026. You have a thela, ₹6,000 and 365 evenings. Save ₹1,00,000 by 31 December and the empty shop behind you is yours.</p>
+    <ol id="how">
+      <li><svg aria-hidden="true"><use href="#mouth"/></svg><span>Tap a customer when their mouth opens. Too early and the puchka falls.</span></li>
+      <li><svg aria-hidden="true"><use href="#mash"/></svg><span>Hold the bowl to mash more aloo before it runs out.</span></li>
+      <li><svg aria-hidden="true"><use href="#leaf"/></svg><span>Every day has its own prices, weather and crowd. Play the evening rush, or skip ahead when you like.</span></li>
+    </ol>
+    <p class="keys">Keys: 1 to 4 serve, hold M to mash, T changes the pot.</p>
+    <details class="real"><summary>What is real here</summary></details>
+    <div class="foot"><button class="go" id="start">Start 1 January</button></div>
+  </div>
+
+  <div id="plan" hidden>
+    <div class="head"><h2 id="day" tabindex="-1"></h2><b id="have"></b></div>
+    <ol id="week" aria-label="This week"></ol>
+    <p id="news"></p>
+    <div role="tablist" aria-label="Plan the day">
+      <button role="tab" id="t-plate" aria-controls="p-plate">Plate</button>
+      <button role="tab" id="t-bazaar" aria-controls="p-bazaar">Bazaar</button>
+      <button role="tab" id="t-money" aria-controls="p-money">Money</button>
+    </div>
+    <div role="tabpanel" id="p-plate" aria-labelledby="t-plate">
+      <div class="spots" id="spots"></div>
+      <div class="row">
+        <div><label for="n">₹20 plate</label><output id="nV" for="n"></output><em id="nH"></em></div>
+        <button class="step" data-step="n" data-by="-1" aria-label="Fewer puchkas in a plate">−</button>
+        <input type="range" id="n" min="4" max="10">
+        <button class="step" data-step="n" data-by="1" aria-label="More puchkas in a plate">+</button>
+      </div>
+      <div class="bars" id="duo"></div>
+      <p class="tip" id="tip"></p>
+      <div id="split" aria-hidden="true"></div>
+      <p id="costs"></p>
+      <div class="row">
+        <div><label for="fry">Fry</label><output id="fryV" for="fry"></output><em id="fryH"></em></div>
+        <button class="step" data-step="fry" data-by="-20" aria-label="Fry fewer">−</button>
+        <input type="range" id="fry" min="0" max="1800" step="20">
+        <button class="step" data-step="fry" data-by="20" aria-label="Fry more">+</button>
+      </div>
+      <div class="bars" id="even"></div>
+    </div>
+    <div role="tabpanel" id="p-bazaar" aria-labelledby="t-bazaar" hidden>
+      <p>Sacks from Posta Bazar are cheaper than the para shop, but you pay for them today. Whatever you don't have in store comes from the para shop.</p>
+      <ul id="stock"></ul>
+      <p class="tip" id="sacks"></p>
+      <p class="fine">Dots on the lines are published prices. Up and down compare with 30 days ago. Potatoes lose 8 to 15% a month to rot.</p>
+    </div>
+    <div role="tabpanel" id="p-money" aria-labelledby="t-money" hidden>
+      <div id="ups"></div>
+      <ul id="loans"></ul>
+      <div id="goal"></div>
+      <p class="fine" id="due"></p>
+      <details class="real"><summary>What is real here</summary></details>
+    </div>
+    <div class="foot"><button class="go alt" id="skip" hidden></button><button class="go" id="open">Open the thela</button></div>
+  </div>
+
+  <div id="res" hidden>
+    <h2 id="resH" tabindex="-1"></h2>
+    <p id="resP" hidden></p>
+    <p class="net" id="net"></p>
+    <p id="hour"></p>
+    <div id="year" hidden></div>
+    <ul id="rows"></ul>
+    <blockquote id="dida"></blockquote>
+    <div id="end" hidden>
+      <h3>What you earned a month, before home costs</h3>
+      <div class="bars" id="wages"></div>
+      <h3 id="infl"></h3>
+      <svg id="lines" role="img" aria-label="Prices of gas, sugar, palm oil and potatoes through 2026, with 1 January as 100"></svg>
+      <p class="fine">1 January is 100. Gas changes on the 1st of the month.</p>
+      <details class="real"><summary>What is real here</summary></details>
+    </div>
+    <div class="foot"><button class="go" id="next"></button></div>
+  </div>
+</div></section>
+
+<script src="three.min.js"></script>
+<script src="sim.js"></script>
+<script src="scene.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
