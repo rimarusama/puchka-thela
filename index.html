@@ -176,6 +176,26 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 .foot{position:sticky;bottom:0;display:flex;gap:8px;padding:12px 0 calc(14px + env(safe-area-inset-bottom,0px));margin-top:4px;background:linear-gradient(transparent,var(--page) 14px)}
 .go{flex:2;min-height:58px;border:0;border-radius:14px;background:var(--yellow);box-shadow:inset 0 -5px 0 var(--blue);color:var(--blue);font:700 25px/1.05 Atma,"Hind Siliguri",sans-serif;padding:3px 12px 7px}
 .go:active{filter:brightness(.9)}
+.foot .small{min-height:58px;background:#fff}
+#goal+.small{margin-top:10px}
+.stand{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:9px 0 2px;line-height:1.3}
+.stand .small{flex:none}
+#by{display:flex;gap:7px;margin:8px 0 6px}
+#by button{flex:1}
+#by [aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+#ranks li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:6px 8px 4px 4px;border-bottom:1px solid var(--rule);line-height:1.25}
+#ranks b{text-align:right}
+#ranks span{overflow-wrap:anywhere;font-weight:600}
+#ranks em{font-style:normal;font-weight:700;text-align:right}
+#ranks small{display:block;font-size:14px;font-weight:400}
+#ranks .you{background:var(--yellow);border-radius:8px}
+#join{margin:12px 0 6px}
+#word:not(:empty){margin-bottom:6px}
+#join label{font-weight:700}
+#join div{display:flex;gap:7px;margin-top:3px}
+#who{flex:1;min-width:0;min-height:44px;border:2px solid var(--ink);border-radius:12px;background:#fff;padding:2px 12px 0}
+#mine{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+#mine a{display:flex;align-items:center;text-decoration:none}
 .net{font-size:46px;font-weight:700;line-height:1.1;color:var(--green)}
 .net.bad{color:var(--red)}
 .net small{display:block;line-height:1.3;font-size:17px;font-weight:600;color:var(--ink)}
@@ -221,7 +241,7 @@ details ul{display:grid;gap:7px;font-size:15px;line-height:1.38;padding-bottom:1
     </ol>
     <p class="keys">Keys: 1 to 4 serve, hold M to mash, T changes the pot.</p>
     <details class="real"><summary>What is real here</summary></details>
-    <div class="foot"><button class="go" id="start">Start 1 January</button></div>
+    <div class="foot"><button class="small" data-board>Leaderboard</button><button class="go" id="start">Start 1 January</button></div>
   </div>
 
   <div id="plan" hidden>
@@ -264,6 +284,7 @@ details ul{display:grid;gap:7px;font-size:15px;line-height:1.38;padding-bottom:1
       <div id="ups"></div>
       <ul id="loans"></ul>
       <div id="goal"></div>
+      <button class="small" data-board>Leaderboard</button>
       <p class="fine" id="due"></p>
       <details class="real"><summary>What is real here</summary></details>
     </div>
@@ -275,6 +296,7 @@ details ul{display:grid;gap:7px;font-size:15px;line-height:1.38;padding-bottom:1
     <p id="resP" hidden></p>
     <p class="net" id="net"></p>
     <p id="hour"></p>
+    <div class="stand"><p id="stand"></p><button class="small" data-board>Leaderboard</button></div>
     <div id="year" hidden></div>
     <ul id="rows"></ul>
     <blockquote id="dida"></blockquote>
@@ -287,6 +309,17 @@ details ul{display:grid;gap:7px;font-size:15px;line-height:1.38;padding-bottom:1
       <details class="real"><summary>What is real here</summary></details>
     </div>
     <div class="foot"><button class="go" id="next"></button></div>
+  </div>
+
+  <div id="board" hidden>
+    <div class="head"><h2 id="boardH" tabindex="-1">Leaderboard</h2><b id="many"></b></div>
+    <div id="by" role="group" aria-label="Rank by"><button class="small" data-col="2">Most saved</button><button class="small" data-col="4">Most in a row</button></div>
+    <p class="tip" id="word" role="status"></p>
+    <ol id="ranks"></ol>
+    <form id="join"><label for="who">Your name on the board</label><div><input id="who" maxlength="16" required autocomplete="nickname" spellcheck="false" aria-describedby="seen"><button class="small" id="put"></button></div></form>
+    <div id="mine" hidden><a class="small" id="brag" target="_blank" rel="noopener">Post my rank on X</a><button class="small" id="leave">Take my name off</button></div>
+    <p class="fine" id="seen">Everyone can see the board. It keeps the name you pick, your savings at their highest after debts, that date, and your longest run of puchkas on time in one evening. Nothing else.</p>
+    <div class="foot"><button class="go" id="back">Back</button></div>
   </div>
 </div></section>
 

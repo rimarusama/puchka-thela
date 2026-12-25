@@ -111,7 +111,7 @@ document.addEventListener('visibilitychange', () => { if (Snd.c) document.hidden
 // ---- the khata
 const sheet = $('sheet'), TINT = { atta: '#c39a5c', oil: '#c98a12', gas: '#3b74c4', aloo: '#8a5f2c', masala: '#6f7f2f', sugar: '#b8447a', leaf: '#4f7339' }, SAY = { masala: 'chana and masala', leaf: 'leaf bowl', atta: 'flour', oil: 'oil', gas: 'gas', aloo: 'potatoes', sugar: 'sugar' };
 function fit() { const away = sheet.classList.contains('away'), wide = innerWidth >= 760; Scene.size(away || !wide ? 0 : 464, away || wide ? 0 : sheet.offsetHeight); }
-function show(id) { for (const k of ['intro', 'plan', 'res']) $(k).hidden = k !== id; sheet.classList.toggle('away', !id); $('pages').scrollTop = 0; fit(); }
+function show(id) { for (const k of ['intro', 'plan', 'res', 'board']) $(k).hidden = k !== id; sheet.classList.toggle('away', !id); $('pages').scrollTop = 0; fit(); }
 new ResizeObserver(fit).observe(sheet); addEventListener('resize', fit);
 document.querySelectorAll('.real').forEach(d => d.insertAdjacentHTML('beforeend', `<ul>
 <li><b>Gas:</b> Kolkata's price for a 19 kg commercial cylinder, <a href="http://www.petroldieselprice.com/lpg-gas-cylinder-price-in-Kolkata">January to October</a> and <a href="https://www.goodreturns.in/lpg-price-in-kolkata.html">after that</a>. It changes on the 1st here.</li>
@@ -197,7 +197,7 @@ $('open').onclick = () => {
 
 function finish() { // the evening is over
   holding = 0; banner(G.stock ? 'Closing time' : 'Sold out!'); for (const e of [...bubs, ...potBtn, boxTag, bowlTag, hint]) e.hidden = true; $('run').style.opacity = 0; talk.forEach(q => q.e.remove()); talk = [];
-  const L = closeDay(S, G); save(); setTimeout(() => { $('hud').hidden = true; Scene.set({ view: 0, T: 1 }); results(L); }, Scene.calm ? 900 : 1600);
+  const L = closeDay(S, G); save(); note(L); setTimeout(() => { $('hud').hidden = true; Scene.set({ view: 0, T: 1 }); results(L); }, Scene.calm ? 900 : 1600);
 }
 function didaSays(L) { // she always picks the costliest mistake
   const each = Math.max(1, (L.sales - L.cost) / Math.max(1, L.plates)), walked = Math.max(0, L.crowd - L.plates - L.short), unit = L.cost / Math.max(1, L.plates * L.n), dear = L.n < L.going ? Math.min(L.crowd * pull(L.going, L.going, L.naam) / pull(L.going, L.n, L.naam), L.can * L.n / L.going) * (PLATE - L.going * unit) - L.plates * each : 0, // what the going plate would have made instead
@@ -225,7 +225,7 @@ function results(L) { // the evening's hisaab, or the whole year's once it is ov
       ['Left over', L.net, 1], Math.abs(L.stock) > 1 && [L.stock > 0 ? 'Put into sacks for later' : 'Sacks used from the store', -L.stock], L.repaid > 1 && ['Bank loan paid back', -L.repaid], L.lent && ['Borrowed from the mahajan', L.lent], ['Cash in the galla', S.cash, 1]].filter(Boolean).map(([a, n, big]) => `<li${big ? ' class="sum"' : ''}><span>${a}</span><b>${inr(n)}</b></li>`).join('');
     $('dida').textContent = 'Dida: ' + didaSays(L);
   }
-  Scene.idle(); $('next').textContent = end ? 'Live the year again' : `Plan ${short(S.d)}`; show('res'); $('resH').focus({ preventScroll: true }); if (end) lines();
+  Scene.idle(); $('stand').textContent = standing(); $('next').textContent = end ? 'Live the year again' : `Plan ${short(S.d)}`; show('res'); $('resH').focus({ preventScroll: true }); if (end) lines();
 }
 function yearEnd(worth) {
   const best = store(KEY + '-best'), months = MONTH.map((_, m) => sum(S.log.filter(l => CAL[l.d][0] === m).map(l => l.net))).slice(0, CAL[S.d - 1][0] + 1), top = Math.max(1, ...months.map(Math.abs)), avg = sum(S.log.map(l => l.earned)) / S.d * 30.4, more = sum(S.log.map(l => l.cost - l.jan));
@@ -243,6 +243,46 @@ function lines() { // the year's prices on one scale
 }
 new ResizeObserver(() => { if (!$('end').hidden) lines(); }).observe($('lines'));
 $('next').onclick = () => { if (S.over) { const did = S.did; S = newYear(); S.did = did; } plan(1); };
+
+// ---- the leaderboard. It lives on Vercel (api/scores.js), and without it the game is the same
+const API = 'https://puchka-thela.vercel.app/api/scores', HOME = 'https://rimarusama.github.io/puchka-thela/', ME = KEY + '-me';
+const me = store(ME) || {}; // your bests on this phone: cash and its day, run, and how many evenings are not sent yet (due). Once you join: a secret id, your name, and the key the board shows for you
+let ranks = null, by = 2, came = 'intro'; // the rows [key, name, savings, day, run], the column to rank by, and the page to go back to
+const keep = () => store(ME, me), when = d => `${CAL[d][1]} ${MONTH[CAL[d][0]]}`, nth = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
+const table = col => [...ranks.filter(r => r[0] !== me.key), ...me.name ? [[me.key, me.name, me.cash, me.day, me.run]] : []].sort((a, b) => b[col] - a[col]), place = col => table(col).findIndex(r => r[0] === me.key) + 1; // with your numbers as they are now
+async function ask(q) { // reads the board, or gives it your news first
+  const r = await fetch(API, q && { method: 'POST', body: JSON.stringify({ id: me.id, ...q }) }), a = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(), { say: a.error });
+  ranks = a.rows; if (a.you) me.key = a.you;
+}
+const tell = async name => { const { cash, day, run, due } = me; await ask({ name, cash, day, run }); me.name = name; me.due -= due; keep(); };
+function note(L) { // after every evening
+  const worth = Math.max(0, Math.round(S.cash - S.owe - S.bank)); if (!(me.cash >= worth)) { me.cash = worth; me.day = L.d; }
+  me.run = Math.max(me.run || 0, L.best); me.due = (me.due || 0) + 1; keep(); if (me.name && (me.due > 4 || S.over)) tell(me.name).catch(() => {}); // every fifth evening, or when you open the board
+}
+const standing = () => me.name && ranks ? `You are ${nth(place(2))} of ${table(2).length} for savings and ${nth(place(4))} for puchkas in a row.` : 'How does your thela do against everyone else’s?';
+function drawBoard(say = '') {
+  for (const b of $('by').children) b.setAttribute('aria-pressed', +b.dataset.col === by);
+  const all = ranks ? table(by) : []; $('many').textContent = ranks ? `${num(all.length)} ${all.length === 1 ? 'thela' : 'thelas'}` : '';
+  $('ranks').innerHTML = all.map(([k, name, cash, day, run], i) => i < 50 || k === me.key ? `<li${k === me.key ? ' class="you"' : ''}><b>${i + 1}</b><span>${name.replace(/[&<>"]/g, c => `&#${c.charCodeAt()};`)}</span><em>${by === 2 ? `${inr(cash)}<small>by ${when(day)}</small>` : num(run)}</em></li>` : '').join('');
+  $('put').textContent = me.name ? 'Change' : 'Join'; $('mine').hidden = !me.name; $('word').textContent = say || (!ranks ? '' : !all.length ? 'Nobody is here yet. Be the first.' : me.name ? standing() : '');
+  if (me.name ? $('ranks').nextElementSibling !== $('join') : $('ranks').previousElementSibling !== $('join')) $('ranks')[me.name ? 'after' : 'before']($('join')); // the name box is on top until you have joined
+  if (me.name && ranks) $('brag').href = 'https://x.com/intent/post?' + new URLSearchParams({ text: `I saved ${inr(me.cash)} by ${when(me.day)} in Puchka Thela, a game where you run a puchka cart in Kolkata. That is ${nth(place(2))} on the leaderboard. Beat me:`, url: HOME });
+}
+const trouble = e => drawBoard(e.say || (/claude/.test(location.hostname) ? `The leaderboard is on the public page: ${HOME.slice(8)}` : 'The leaderboard is not answering right now. Your score is safe here and goes up next time.'));
+async function openBoard() {
+  came = ['intro', 'plan', 'res'].find(k => !$(k).hidden); $('who').value = me.name || ''; drawBoard('Asking around…'); show('board'); $('boardH').focus({ preventScroll: true });
+  try { await (me.name && me.due ? tell(me.name) : ask()); drawBoard(); } catch (e) { trouble(e); }
+}
+for (const b of document.querySelectorAll('[data-board]')) b.onclick = openBoard;
+$('by').onclick = e => { const b = e.target.closest('button'); if (b) { by = +b.dataset.col; drawBoard(); } };
+$('join').onsubmit = async e => {
+  e.preventDefault(); if (me.cash === undefined) return drawBoard('Play one evening first, then put your name here.');
+  me.id ||= crypto.randomUUID(); keep(); $('put').disabled = true;
+  try { await tell($('who').value.trim()); drawBoard(`Your name is up. ${standing()}`); } catch (e) { trouble(e); } $('put').disabled = false;
+};
+$('leave').onclick = async () => { try { await ask({ off: 1 }); delete me.name; delete me.key; keep(); $('who').value = ''; drawBoard('Your name is off the board.'); $('who').focus(); } catch (e) { drawBoard(e.say || 'The leaderboard is not answering right now, so your name is still up. Try again later.'); } };
+$('back').onclick = () => { if (came === 'res') $('stand').textContent = standing(); show(came); $(came === 'plan' ? 'day' : came === 'res' ? 'resH' : 'start').focus({ preventScroll: true }); };
+if (me.name) ask().catch(() => {}); // for your place on the hisaab
 
 // ---- go
 let slow = 0;
