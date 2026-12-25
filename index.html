@@ -158,7 +158,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 #stock div:nth-child(2){font-size:14px;line-height:1.3;text-align:center}
 #stock div:last-child{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;font-weight:700;font-size:19px}
 .fine{font-size:14px;line-height:1.35;margin-top:9px}
-#ups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#ups{margin-top:6px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #ups button{min-height:92px;text-align:left;border:2px solid var(--blue);border-radius:12px;background:#fff;padding:7px 10px 6px;font-size:14px;line-height:1.25;display:flex;flex-direction:column}
 #ups b{font-size:17px;line-height:1.15}
 #ups em{font-style:normal;font-weight:700;margin-top:auto;padding-top:3px;color:var(--red)}
@@ -261,6 +261,7 @@ details ul{display:grid;gap:7px;font-size:15px;line-height:1.38;padding-bottom:1
       <p class="fine">Dots on the lines are published prices. Up and down compare with 30 days ago. Potatoes lose 8 to 15% a month to rot.</p>
     </div>
     <div role="tabpanel" id="p-money" aria-labelledby="t-money" hidden>
+      <p class="tip">Tap to add, tap again to remove.</p>
       <div id="ups"></div>
       <ul id="loans"></ul>
       <div id="goal"></div>

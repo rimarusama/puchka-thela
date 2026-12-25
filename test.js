@@ -17,7 +17,7 @@ function robot(G, slow, dt = 0.05) {
 }
 const inr = n => '₹' + Math.round(n).toLocaleString('en-IN'), total = S => S.cash - S.owe - S.bank;
 const fryFor = S => { S.fry = clamp(Math.round((wantedOf(S) * 1.08 - S.shells) / 20) * 20, 0, 1800); };
-const buy = (S, k, spare = 1500) => { const u = UPS[k]; if (S.up[k] || u.from > S.d || S.cash < u.cost + spare) return; S.cash -= u.cost; S.up[k] = 1; };
+const buy = (S, k, spare = 1500) => { const u = UPS[k]; if (S.up[k] || u.from > S.d || S.cash < u.cost + spare) return; flip(S, k); };
 const stock = (S, days, keep) => { // top up the sacks, cheapest saving first, with whatever cash is spare
   let left = S.cash - keep;
   for (const k of ['aloo', 'atta', 'oil', 'sugar']) if (uses(S, k)) { const b = BAZAAR[k], use = b.use * wantedOf(S); if ((S.store[k]?.q || 0) < use * days && left > packPrice(k, S.d)) { S.buy[k] = 1; left -= packPrice(k, S.d); } }
@@ -42,6 +42,13 @@ function year(style, slow, seed, watch) {
     if (watch && (S.d % watch === 0 || S.over)) console.log(CAL[L.d][1] + ' ' + MONTH[CAL[L.d][0]].slice(0, 3), WEEK[CAL[L.d][2]].slice(0, 3), wetOn(L.d) ? 'wet' : '   ', L.spot.padEnd(8), 'n', L.n, 'rate', L.going, 'came', L.came, 'sold', L.sold, 'plates', L.plates, 'of', L.crowd.toFixed(0), 'short', L.short, 'stale', L.stale, 'cost/pl', (L.cost / L.plates).toFixed(2), 'net', inr(L.net), 'cash', inr(S.cash), 'owe', S.owe, 'naam', L.now.toFixed(2), 'lag', S.lag.toFixed(2), Object.keys(S.up).filter(k => S.up[k]).join());
   }
   return S;
+}
+{ // what you add you can remove: it is paid for once, and no sugar is ordered or used while the pot is away
+  const S = newYear(); S.d = UPS.mishti.from; const plain = perHour(S), day = () => { S.fry = 400; return closeDay(S, usual(S)); };
+  flip(S, 'mishti'); S.buy.sugar = 1; assert(S.cash === CASH0 - UPS.mishti.cost && perHour(S) > plain);
+  flip(S, 'mishti'); assert(perHour(S) === plain && !sacksCost(S)); flip(S, 'mishti'); assert.equal(S.cash, CASH0 - UPS.mishti.cost, 'bringing it back must be free');
+  S.buy.sugar = 1; day(); const kg = S.store.sugar.q; flip(S, 'mishti'); const L = day();
+  assert(kg > 0 && S.store.sugar.q === kg && !L.goods.sugar); assert(Math.abs(L.net - (L.cash + L.stock + L.repaid)) < 0.01, 'the ledger must still add up');
 }
 if (process.argv[2] === 'look') { const S = year(process.argv[3] || 'sensible', +process.argv[4] || 0.42, 3, +process.argv[5] || 9); console.log(S.over, inr(total(S))); }
 else for (const style of Object.keys(PLAYERS)) for (const [who, slow] of [['quick', 0.22], ['average', 0.42], ['casual', 0.55], ['slow', 0.75]]) {

@@ -147,6 +147,7 @@ const helpers = S => sum(Object.keys(UPS).filter(k => S.up[k] && UPS[k].each).ma
 const fixed = S => feeOf(S) + helpers(S) + (S.bank ? LOAN.emi / 30 : 0) + S.owe * MAHAJAN.rate + food(S.d) + 312 * cpi(S.d); // a day's share of everything, rent too
 
 const goTo = (S, s) => { S.spot = s; S.n = S.rival[s]; }; // a new place starts at its going rate
+const flip = (S, k) => { if (!(k in S.up)) S.cash -= UPS[k].cost; S.up[k] = S.up[k] ? 0 : 1; if (!uses(S, 'sugar')) delete S.buy.sugar; }; // adds a thing or puts it away. A 0 in S.up is already paid for, so it comes back free
 
 // What the second thela brings in today: a para lane, a plain name, the going plate, at shop prices. No work, no wage.
 function bishu(S) { const T = { ...S, n: S.rival.para, spot: 'para', store: {}, buy: {} }; return Math.max(0, Math.round(SPOTS.para.hr * mood(S, 'para') * SPOTS.para.hours * 0.74 * mine(T) - WAGE - SPOTS.para.fee)); }
